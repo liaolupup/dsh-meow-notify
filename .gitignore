@@ -1,0 +1,10 @@
+node_modules/
+AGENTS.md
+.DS_Store
+*.tgz
+npm-debug.log*
+coverage/
+.npmrc
+.env
+.env.*
+.plugin-market-cache/

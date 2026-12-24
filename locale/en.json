@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "MeoW notifications",
+    "description": "Targets the MeoW app on HarmonyOS phones (鸿蒙手机): push DeepSeek Harness approval requests, pending questions, task completions, goal completions, and model notifications to your phone through MeoW, so you still hear about DSH while away from the computer. It is not a general-purpose push solution; MeoW versions on other platforms are not verified and are not supported targets. Set your MeoW nickname and API key in Settings → MeoW notifications, review successful sends in its Notification history tab, exclude workspaces through the workspace tree, and note that only main Agents notify — subagents are ignored. Phone answers/approvals are allowed by default for action approvals and pending questions (remoteDecisions is on by default and can be turned off in settings); while enabled, anyone with access to that MeoW device or channel can approve, reject, or answer for you, and turning it off makes pushes reminder-only. The API key stays in the local DSH credential store and notifications go only to the remote MeoW API. By default, ordinary-chat model notifications and system notices are suppressed while a DSH client is focused (model notifications from DSH Schedule due-reminder turns and explicit tests excepted).",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <mask id="dsh-meow-notify-badge-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36">
+      <rect width="36" height="36" fill="#ffffff"/>
+      <circle cx="29.5" cy="8.5" r="4.6" fill="#000000"/>
+    </mask>
+  </defs>
+  <path d="M11.7 21.5 11.7 26.7C11.7 27.35 12.43 27.72 12.94 27.31L17.9 23.2Z" fill="#5B6BF0"/>
+  <rect x="5.8" y="7.6" width="24.4" height="15.6" rx="4.2" fill="#5B6BF0" mask="url(#dsh-meow-notify-badge-cut)"/>
+  <circle cx="12.4" cy="15.4" r="1.55" fill="#ffffff"/>
+  <circle cx="18" cy="15.4" r="1.55" fill="#ffffff"/>
+  <circle cx="23.6" cy="15.4" r="1.55" fill="#ffffff"/>
+  <circle cx="29.5" cy="8.5" r="3.3" fill="#F26B4E"/>
+</svg>

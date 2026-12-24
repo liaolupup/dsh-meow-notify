@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "title": {
+    "en": "MeoW Notifications",
+    "zh": "MeoW 通知"
+  },
+  "description": {
+    "en": "MeoW Notifications — a DeepSeek Harness plugin for the MeoW app on HarmonyOS phones: pushes approvals, questions, and task updates to your phone through MeoW. Other-platform MeoW versions are not verified or supported targets.",
+    "zh": "MeoW 通知：面向鸿蒙手机（HarmonyOS）上 MeoW 应用的 DeepSeek Harness 插件，通过 MeoW 推送授权、提问与任务动态；其他平台 MeoW 版本未经验证，不在适配目标内。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-meow-notify",
+      "title": {
+        "en": "MeoW notifications",
+        "zh": "MeoW 通知"
+      },
+      "description": {
+        "en": "Targets the MeoW app on HarmonyOS phones (鸿蒙手机): push DeepSeek Harness approval requests, pending questions, task completions, goal completions, and model notifications to your phone through MeoW, so you still hear about DSH while away from the computer. It is not a general-purpose push solution; MeoW versions on other platforms are not verified and are not supported targets. Set your MeoW nickname and API key in Settings → MeoW notifications, review successful sends in its Notification history tab, exclude workspaces through the workspace tree, and note that only main Agents notify — subagents are ignored. Phone answers/approvals are allowed by default for action approvals and pending questions (remoteDecisions is on by default and can be turned off in settings); while enabled, anyone with access to that MeoW device or channel can approve, reject, or answer for you, and turning it off makes pushes reminder-only. The API key stays in the local DSH credential store and notifications go only to the remote MeoW API. By default, ordinary-chat model notifications and system notices are suppressed while a DSH client is focused (model notifications from DSH Schedule due-reminder turns and explicit tests excepted).",
+        "zh": "面向鸿蒙手机（HarmonyOS）上的 MeoW 应用：通过 MeoW 把 DeepSeek Harness 的授权请求、待确认提问、任务完成、目标完成和模型主动通知推送到手机，解决离开电脑后手机上收不到 DSH 通知的问题。它不是通用推送，其他平台的 MeoW 版本未经验证、不在适配目标内。在“设置 → MeoW 通知”填写 MeoW 昵称与 API Key，在“通知历史”标签页查看成功发送的记录；可按工作区树排除工作区，且只通知主 Agent，子 Agent 不参与。默认允许操作授权与待确认提问的手机作答/授权（remoteDecisions 默认开启，可在设置中关闭）；开启时能访问该 MeoW 设备或通道的人可代你允许一次、拒绝或作答，关闭后仅提醒。API Key 保存在本机 DSH 凭据库，通知仅发往 MeoW 远端接口；默认在 DSH 前台聚焦时静默普通对话的模型通知与系统通知（DSH Schedule 到期提醒中的模型通知和显式测试除外）。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxtYXNrIGlkPSJkc2gtbWVvdy1ub3RpZnktYmFkZ2UtY3V0IiBtYXNrVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4PSIwIiB5PSIwIiB3aWR0aD0iMzYiIGhlaWdodD0iMzYiPgogICAgICA8cmVjdCB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIGZpbGw9IiNmZmZmZmYiLz4KICAgICAgPGNpcmNsZSBjeD0iMjkuNSIgY3k9IjguNSIgcj0iNC42IiBmaWxsPSIjMDAwMDAwIi8+CiAgICA8L21hc2s+CiAgPC9kZWZzPgogIDxwYXRoIGQ9Ik0xMS43IDIxLjUgMTEuNyAyNi43QzExLjcgMjcuMzUgMTIuNDMgMjcuNzIgMTIuOTQgMjcuMzFMMTcuOSAyMy4yWiIgZmlsbD0iIzVCNkJGMCIvPgogIDxyZWN0IHg9IjUuOCIgeT0iNy42IiB3aWR0aD0iMjQuNCIgaGVpZ2h0PSIxNS42IiByeD0iNC4yIiBmaWxsPSIjNUI2QkYwIiBtYXNrPSJ1cmwoI2RzaC1tZW93LW5vdGlmeS1iYWRnZS1jdXQpIi8+CiAgPGNpcmNsZSBjeD0iMTIuNCIgY3k9IjE1LjQiIHI9IjEuNTUiIGZpbGw9IiNmZmZmZmYiLz4KICA8Y2lyY2xlIGN4PSIxOCIgY3k9IjE1LjQiIHI9IjEuNTUiIGZpbGw9IiNmZmZmZmYiLz4KICA8Y2lyY2xlIGN4PSIyMy42IiBjeT0iMTUuNCIgcj0iMS41NSIgZmlsbD0iI2ZmZmZmZiIvPgogIDxjaXJjbGUgY3g9IjI5LjUiIGN5PSI4LjUiIHI9IjMuMyIgZmlsbD0iI0YyNkI0RSIvPgo8L3N2Zz4K",
+      "author": "leisurexl",
+      "metadata": {
+        "keywords": [
+          "deepseek-harness",
+          "dsh",
+          "dsh-plugin",
+          "notification",
+          "notifications",
+          "meow",
+          "meow-notify",
+          "harmonyos",
+          "harmony-os",
+          "harmonyos-next",
+          "harmonyos-phone",
+          "hmos",
+          "push-notification",
+          "approval",
+          "question",
+          "remote-decision",
+          "notification-history",
+          "workspace-exclusion",
+          "productivity",
+          "鸿蒙",
+          "鸿蒙手机",
+          "鸿蒙通知",
+          "鸿蒙系统",
+          "华为鸿蒙",
+          "通知",
+          "消息通知",
+          "手机通知",
+          "审批通知",
+          "提问通知",
+          "任务完成通知",
+          "通知历史",
+          "手机作答",
+          "远程审批",
+          "工作区排除",
+          "MeoW"
+        ]
+      },
+      "homepage": "https://github.com/liaolupup/dsh-meow-notify#readme",
+      "repository": {
+        "url": "https://github.com/liaolupup/dsh-meow-notify"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798102332,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.5 <0.4.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}

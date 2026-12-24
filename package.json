@@ -1,0 +1,101 @@
+{
+  "name": "dsh-meow-notify",
+  "version": "1.0.0",
+  "description": "MeoW Notifications — a standalone DeepSeek Harness plugin for the MeoW app on HarmonyOS phones. Pushes approvals, questions, completions, goal updates, and model notifications to your phone through MeoW, with optional phone answers, notification history, and workspace exclusions; other-platform MeoW versions are not verified or supported targets.",
+  "type": "module",
+  "license": "MIT",
+  "author": "leisurexl",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liaolupup/dsh-meow-notify.git"
+  },
+  "homepage": "https://github.com/liaolupup/dsh-meow-notify#readme",
+  "bugs": {
+    "url": "https://github.com/liaolupup/dsh-meow-notify/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "notification",
+    "notifications",
+    "meow",
+    "meow-notify",
+    "harmonyos",
+    "harmony-os",
+    "harmonyos-next",
+    "harmonyos-phone",
+    "hmos",
+    "push-notification",
+    "approval",
+    "question",
+    "remote-decision",
+    "notification-history",
+    "workspace-exclusion",
+    "productivity",
+    "鸿蒙",
+    "鸿蒙手机",
+    "鸿蒙通知",
+    "鸿蒙系统",
+    "华为鸿蒙",
+    "通知",
+    "消息通知",
+    "手机通知",
+    "审批通知",
+    "提问通知",
+    "任务完成通知",
+    "通知历史",
+    "手机作答",
+    "远程审批",
+    "工作区排除",
+    "MeoW"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.3.0-rc.5 <0.4.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale",
+    "README.md",
+    "icon.svg",
+    "LICENSE",
+    "docs",
+    "index.json",
+    "scripts"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.js client.js lib/*.js",
+    "pack:check": "npm pack --dry-run",
+    "market:index": "node scripts/make-market-index.mjs"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  }
+}

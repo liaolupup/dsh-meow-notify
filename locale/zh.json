@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "MeoW 通知",
+    "description": "面向鸿蒙手机（HarmonyOS）上的 MeoW 应用：通过 MeoW 把 DeepSeek Harness 的授权请求、待确认提问、任务完成、目标完成和模型主动通知推送到手机，解决离开电脑后手机上收不到 DSH 通知的问题。它不是通用推送，其他平台的 MeoW 版本未经验证、不在适配目标内。在“设置 → MeoW 通知”填写 MeoW 昵称与 API Key，在“通知历史”标签页查看成功发送的记录；可按工作区树排除工作区，且只通知主 Agent，子 Agent 不参与。默认允许操作授权与待确认提问的手机作答/授权（remoteDecisions 默认开启，可在设置中关闭）；开启时能访问该 MeoW 设备或通道的人可代你允许一次、拒绝或作答，关闭后仅提醒。API Key 保存在本机 DSH 凭据库，通知仅发往 MeoW 远端接口；默认在 DSH 前台聚焦时静默普通对话的模型通知与系统通知（DSH Schedule 到期提醒中的模型通知和显式测试除外）。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
