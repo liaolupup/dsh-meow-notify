@@ -2,9 +2,10 @@
 
 ## 当前状态
 
-- 包版本为 `1.0.0`；npm 上只有已撤回的 `0.0.1` 占位版本，`1.0.0` 将是首个正式版本。
-- 规划的 GitHub 仓库 `https://github.com/liaolupup/dsh-meow-notify` **尚未创建**；社区市场 dshopen.org 的收录申请**尚未提交**。
-- 下面的 GitHub 仓库创建、npm 发布与社区市场提交步骤尚未执行，需要维护者在真正发布时手动完成；发布整理本身不自动提交、推送或发布。
+- 包版本为 `1.0.0`，已于 2026-12-25 发布到 npm（npm 上历史 `0.0.1` 已撤回）。
+- GitHub 仓库 `https://github.com/liaolupup/dsh-meow-notify` 已创建并推送 `main`。
+- 社区市场 dshopen.org 的收录申请已提交：https://github.com/polang233/dsh-plugin-index/issues/1296 ，当前等待维护者审核，**尚未收录**。
+- 以下为后续版本发布与维护步骤。
 
 ## 发布前
 
@@ -56,24 +57,19 @@ PUBLISH_TIMESTAMP=$(date +%s) npm run market:index
 
 脚本读取本包的 `package.json`、`locale/{zh,en}.json` 与 `icon.svg`，生成 DSH 插件索引 format 1 的 `index.json`：图标 base64 内联、中英标题/描述与 `package.json` 一致，`versions[0]` 写入当前版本、发布时间、`source: {type: 'npm'}` 与 `engines.dsh`。发布新版后重新运行脚本，提交并推送更新后的 `index.json`。
 
-## 创建并推送 GitHub 仓库
+## GitHub 仓库（已创建）
 
-规划的仓库地址为 `https://github.com/liaolupup/dsh-meow-notify`，目前尚未创建。真正发布时：
-
-1. 在 GitHub 创建公开仓库 `liaolupup/dsh-meow-notify`（例如 `gh repo create liaolupup/dsh-meow-notify --public --description "MeoW Notifications — DeepSeek Harness plugin"`，也可在网页创建）。
-2. 初始化并推送本目录（本目录当前没有 `.git`；以下命令仅在发布时由维护者执行）：
+仓库地址为 `https://github.com/liaolupup/dsh-meow-notify`，已创建公开仓库并推送 `main`。后续变更与索引更新：
 
 ```sh
-git init -b main
 git add .
-git commit -m "Release dsh-meow-notify 1.0.0"
-git remote add origin https://github.com/liaolupup/dsh-meow-notify.git
-git push -u origin main
+git commit -m "Release dsh-meow-notify <version>"
+git push origin main
 ```
 
 > `AGENTS.md` 含本机真实路径，已加入 `.gitignore`，请保留在本地、不要提交；`git add .` 会跳过被忽略的它（可用 `git check-ignore -v AGENTS.md` 确认），不要把它加入暂存区。`npm pack` 的文件白名单也不包含它。
 
-3. 确认仓库地址可访问后，再把 `https://github.com/liaolupup/dsh-meow-notify` 作为 DSH 的 Git 索引源。可在 **Plugins → 实验性插件** 启用 **Custom plugin indexes**，再到 **Plugins → Discover → Add index source** 添加。
+确认仓库地址可访问后，把 `https://github.com/liaolupup/dsh-meow-notify` 作为 DSH 的 Git 索引源。可在 **Plugins → 实验性插件** 启用 **Custom plugin indexes**，再到 **Plugins → Discover → Add index source** 添加。
 
 ## 社区插件市场
 
@@ -87,4 +83,4 @@ https://dshopen.org/index.json
 
 - 提交模板：https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml
 
-本插件的收录申请**尚未提交**，也**尚未收录**；npm 发布并创建 GitHub 仓库后，按模板提交仓库、npm 包名与版本信息，再以维护者处理结果为准。提交后不要误写为“已提交/已收录”，应以实际 Issue 状态更新本文件。社区市场默认跟随 npm 的 `latest`；发布新版本后可在原 Issue 回复版本号，方便维护者复核；新版本如需「已审查」标签可能需要重新审查。
+本插件的收录申请已提交：https://github.com/polang233/dsh-plugin-index/issues/1296 ，当前等待维护者审核，**尚未收录**。请以 Issue 实际状态更新本文件，不要误写为“已收录”。社区市场默认跟随 npm 的 `latest`；发布新版本后可在原 Issue 回复版本号，方便维护者复核；新版本如需「已审查」标签可能需要重新审查。

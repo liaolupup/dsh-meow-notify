@@ -172,9 +172,9 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
   assert.ok(readme.includes('https://dshopen.org/index.json'))
   assert.ok(readme.includes('https://github.com/liaolupup/dsh-meow-notify'))
   assert.ok(readme.includes('Plugins → Discover'))
-  assert.ok(readme.includes('尚未创建'))
-  assert.ok(readme.includes('尚未发布'))
-  assert.ok(readme.includes('尚未提交'))
+  assert.ok(readme.includes('1.0.0` 已发布到 npm'))
+  assert.ok(readme.includes('收录申请 #1296'))
+  assert.ok(readme.includes('可直接作为 Git 索引源添加'))
   assert.ok(readme.includes('示例数据'))
   assert.ok(readme.includes('docs/DETAIL.zh.md'))
   assert.ok(readme.includes('docs/DETAIL.md'))
@@ -213,21 +213,22 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     '2FA',
     'npm view dsh-meow-notify version --registry=https://registry.npmjs.org/ --prefer-online',
     'npm run market:index',
-    'git push -u origin main',
+    'git push origin main',
     'https://github.com/liaolupup/dsh-meow-notify',
     'Plugins → Discover',
     'Add index source',
     'https://dshopen.org/index.json',
     'https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml',
-    '尚未提交',
-    '尚未创建',
+    '已创建公开仓库',
+    '收录申请已提交',
+    'issues/1296',
     'AGENTS.md',
     '保留在本地',
     'git check-ignore -v AGENTS.md',
   ]) {
     assert.ok(releasing.includes(needle), `RELEASING.md must include ${needle}`)
   }
-  assert.ok(!releasing.includes('收录申请已提交'), 'RELEASING must not claim a community market submission')
+  assert.ok(releasing.includes('尚未收录'), 'RELEASING must not claim the community market has already listed the plugin')
 })
 
 test('market index is format 1 and mirrors package, locale, and icon metadata without local paths', () => {

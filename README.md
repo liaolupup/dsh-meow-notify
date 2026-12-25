@@ -41,14 +41,14 @@ dsh plugin --profile desktop add dsh-meow-notify
 dsh plugin --profile desktop add /path/to/dsh-meow-notify
 ```
 
-> **发布状态**：npm 上目前只有已撤回的 `0.0.1` 占位版本，`1.0.0` 尚未发布。正式发布前请使用本地源码目录安装；上述 npm 命令在发布后可用。
+> **发布状态**：`1.0.0` 已发布到 npm（2026-12-25），可直接使用上方 npm 命令安装。
 
 ### Plugins → Discover 索引源
 
 在 DSH 中先到 **Plugins → 实验性插件** 启用 **Custom plugin indexes**，再到 **Plugins → Discover → Add index source** 添加：
 
-- 社区市场索引：`https://dshopen.org/index.json`。本插件**尚未提交** dshopen.org 收录，添加该索引不会立即出现本插件。
-- 本仓库索引：`https://github.com/liaolupup/dsh-meow-notify`。这是**规划地址，仓库尚未创建**；需先按 [RELEASING.md](docs/RELEASING.md) 创建并推送仓库（含 `index.json`），之后才能作为索引源添加。
+- 社区市场索引：`https://dshopen.org/index.json`。已提交 dshopen.org [收录申请 #1296](https://github.com/polang233/dsh-plugin-index/issues/1296)，等待维护者审核；收录前添加该索引不会立即出现本插件。
+- 本仓库索引：`https://github.com/liaolupup/dsh-meow-notify`。仓库已创建并包含 `index.json`，可直接作为 Git 索引源添加。
 
 ## 最少配置步骤
 
