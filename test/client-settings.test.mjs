@@ -100,6 +100,18 @@ test('client dictionaries are symmetric, removed long hints are gone, and new sh
   assert.equal(dicts.en['replyPolicy.note'], 'When off, push only; replies are not accepted.')
   assert.equal(dicts.zh['replyPolicy.remoteRequired'], '操作授权与待确认提问需先开启“允许手机直接作答/授权”。')
   assert.equal(dicts.en['replyPolicy.remoteRequired'], 'Action approvals and pending questions require “Allow phone answers and approvals”.')
+  assert.equal(dicts.zh.titlePrefix, '通知标题前缀')
+  assert.equal(dicts.zh['titlePrefix.placeholder'], '默认 【DSH】')
+  assert.equal(
+    dicts.zh['titlePrefix.hint'],
+    '默认 【DSH】；留空则不加前缀（标题前不会留下空格）。前缀与标题之间会自动加一个空格，最多 32 个 UTF-16 单元。',
+  )
+  assert.equal(dicts.en.titlePrefix, 'Notification title prefix')
+  assert.equal(dicts.en['titlePrefix.placeholder'], 'Default: 【DSH】')
+  assert.equal(
+    dicts.en['titlePrefix.hint'],
+    'Default 【DSH】; leave blank to add no prefix (no leading space is left). One space is added between the prefix and the title; up to 32 UTF-16 units.',
+  )
   for (const label of ['操作授权', '待确认提问', '任务完成', '目标完成', '模型通知（meow_notify）']) {
     assert.ok(Object.values(dicts.zh).includes(label), label)
   }
@@ -387,6 +399,7 @@ test('the settings page shows compact reply-policy switches, disables approval/q
   })
   assert.equal(payload.suppressWhenFocused, false)
   assert.equal('enabled' in payload, false)
+  assert.equal('titlePrefix' in payload, false, 'an unchanged legacy/default prefix must not add a patch field')
   assert.equal(hookState[9].kind, 'success')
   assert.equal(hookState[9].text, 'saved')
 })
@@ -662,6 +675,177 @@ test('Meow settings renders excluded workspaces as a path-derived tree with inhe
   checkboxes[0].props.onClick()
   tree = render()
   assert.deepEqual(Array.from(hookState[13]), ['other'], 'unchecking a parent only clears its subtree')
+})
+
+test('settings page renders a bounded, accessible title prefix field inside the notifications card', () => {
+  const view = {
+    enabled: true,
+    remoteDecisions: false,
+    suppressWhenFocused: true,
+    replyPolicy: { approval: true, question: true, completion: false, goal: false, tool: false },
+    excludedWorkspaces: [],
+    nickname: 'Nick',
+    hasApiKey: true,
+    source: 'settings',
+    titlePrefix: '【值班】',
+  }
+  const loaded = loadClient()
+  const hookState = [
+    view, false, '', true, false, { ...view.replyPolicy }, 'Nick', '', null, null,
+    false, true, 'settings', [], false, '【值班】',
+  ]
+  const seeded = makeSeededReact(hookState)
+  const { registrations } = registerClient(loaded, seeded.React)
+  const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+  assert.ok(slot)
+  const tree = seeded.render(slot.component)
+  const card = findTreeNode(tree, node => node.props && node.props.className === 'dsh-meow-card')
+  assert.ok(card)
+  const input = findTreeNode(card, node => node.props && node.props.id === 'dsh-meow-title-prefix')
+  assert.ok(input)
+  assert.equal(input.type, 'input')
+  assert.equal(input.props.className, 'dsh-meow-input')
+  assert.equal(input.props.type, 'text')
+  assert.equal(input.props.value, '【值班】')
+  assert.equal(input.props.placeholder, 'titlePrefix.placeholder')
+  assert.equal(input.props.maxLength, 32)
+  assert.equal(input.props.autoComplete, 'off')
+  assert.equal(input.props.spellCheck, false)
+  assert.equal(input.props.disabled, false)
+  assert.equal(input.props['aria-describedby'], 'dsh-meow-title-prefix-hint')
+  const label = findTreeNode(card, node => node.type === 'label' && node.props.htmlFor === 'dsh-meow-title-prefix')
+  assert.ok(label)
+  assert.equal(label.props.className, 'dsh-meow-label')
+  assert.equal(label.children, 'titlePrefix')
+  const hint = findTreeNode(card, node => node.props && node.props.id === 'dsh-meow-title-prefix-hint')
+  assert.ok(hint)
+  assert.equal(hint.props.className, 'dsh-meow-hint')
+  assert.equal(hint.children, 'titlePrefix.hint')
+  const ordered = findAllTreeNodes(card, node => node.props
+    && (node.props.id === 'dsh-meow-title-prefix'
+      || node.props.id === 'dsh-meow-nickname'
+      || node.props['aria-labelledby'] === 'dsh-meow-suppress-when-focused-label'))
+  assert.deepEqual(
+    ordered.map(node => node.props.id || 'suppressWhenFocused'),
+    ['suppressWhenFocused', 'dsh-meow-title-prefix', 'dsh-meow-nickname'],
+    'the prefix field sits after the foreground switch and before the nickname field',
+  )
+})
+
+test('saving a custom or empty titlePrefix sends the patch and applies the response view without falling back to the default', async () => {
+  const baseView = {
+    enabled: true,
+    remoteDecisions: false,
+    suppressWhenFocused: true,
+    replyPolicy: { approval: true, question: true, completion: false, goal: false, tool: false },
+    excludedWorkspaces: [],
+    nickname: 'Nick',
+    hasApiKey: true,
+    source: 'settings',
+    titlePrefix: '【DSH】',
+  }
+  let currentView = { ...baseView, replyPolicy: { ...baseView.replyPolicy } }
+  const payloads = []
+  const fetchMock = async (url, options = {}) => {
+    if (url === '/dsh-meow-notify/config' && options.method === 'POST') {
+      const payload = JSON.parse(options.body)
+      payloads.push(payload)
+      if (Object.hasOwn(payload, 'titlePrefix')) {
+        currentView = { ...currentView, titlePrefix: payload.titlePrefix }
+      }
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { ok: true, config: { ...currentView, replyPolicy: { ...currentView.replyPolicy } } }
+        },
+      }
+    }
+    throw new Error('unexpected fetch ' + url)
+  }
+  const loaded = loadClient({ fetch: fetchMock })
+  const hookState = [
+    currentView, false, '', true, false, { ...currentView.replyPolicy }, 'Nick', '', null, null,
+    false, true, 'settings', [], false, '【DSH】',
+  ]
+  const seeded = makeSeededReact(hookState)
+  const { registrations } = registerClient(loaded, seeded.React)
+  const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+  assert.ok(slot)
+  const render = () => seeded.render(slot.component)
+  const saveButton = (tree) => findTreeNode(tree, node => node.type === 'button' && node.props.className === 'dsh-meow-button dsh-meow-button-primary')
+  const prefixInput = (tree) => findTreeNode(tree, node => node.props && node.props.id === 'dsh-meow-title-prefix')
+
+  let tree = render()
+  prefixInput(tree).props.onChange({ target: { value: '  【值班】  ' } })
+  tree = render()
+  assert.equal(prefixInput(tree).props.value, '  【值班】  ', 'the draft is preserved while editing')
+  saveButton(tree).props.onClick()
+  await waitUntil(() => payloads.length === 1 && hookState[8] === null)
+  assert.deepEqual(payloads[0], { titlePrefix: '【值班】' })
+  assert.equal(hookState[15], '【值班】')
+  assert.equal(hookState[0].titlePrefix, '【值班】')
+  tree = render()
+  assert.equal(prefixInput(tree).props.value, '【值班】')
+
+  prefixInput(tree).props.onChange({ target: { value: '' } })
+  tree = render()
+  saveButton(tree).props.onClick()
+  await waitUntil(() => payloads.length === 2 && hookState[8] === null)
+  assert.equal(Object.hasOwn(payloads[1], 'titlePrefix'), true, 'an emptied prefix must be sent explicitly')
+  assert.equal(payloads[1].titlePrefix, '')
+  assert.equal(hookState[15], '', 'an empty returned prefix is preserved instead of falling back to the default')
+  assert.equal(hookState[0].titlePrefix, '')
+  tree = render()
+  assert.equal(prefixInput(tree).props.value, '')
+  assert.equal(hookState[9].kind, 'success')
+
+  saveButton(tree).props.onClick()
+  await waitUntil(() => hookState[9] && hookState[9].text === 'noChanges')
+  assert.equal(payloads.length, 2, 'saving an unchanged empty prefix must not send another patch')
+})
+
+test('applyView loads titlePrefix from config and falls back to the default only when the field is missing', async () => {
+  for (const [titlePrefix, expected] of [[undefined, '【DSH】'], ['', ''], ['【接口】', '【接口】']]) {
+    const config = {
+      enabled: true,
+      remoteDecisions: false,
+      suppressWhenFocused: true,
+      replyPolicy: { approval: true, question: true, completion: false, goal: false, tool: false },
+      excludedWorkspaces: [],
+      nickname: 'Nick',
+      hasApiKey: true,
+      source: 'settings',
+    }
+    if (titlePrefix !== undefined) config.titlePrefix = titlePrefix
+    const fetchMock = async (url, options = {}) => {
+      if (url === '/dsh-meow-notify/config' && options.method === 'GET') {
+        return {
+          ok: true,
+          status: 200,
+          async json() { return { ok: true, config } },
+        }
+      }
+      throw new Error('unexpected fetch ' + url)
+    }
+    const loaded = loadClient({ fetch: fetchMock })
+    const hookState = [
+      null, true, '', true, false, { ...config.replyPolicy }, '', '', null, null,
+      false, true, 'settings', [], false, 'stale-prefix',
+    ]
+    const seeded = makeSeededReact(hookState)
+    const { registrations } = registerClient(loaded, seeded.React)
+    const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+    assert.ok(slot)
+    seeded.render(slot.component)
+    seeded.effects[0]()
+    await waitUntil(() => hookState[0] !== null && hookState[1] === false)
+    assert.equal(hookState[15], expected, JSON.stringify(titlePrefix))
+    const tree = seeded.render(slot.component)
+    const input = findTreeNode(tree, node => node.props && node.props.id === 'dsh-meow-title-prefix')
+    assert.ok(input)
+    assert.equal(input.props.value, expected)
+  }
 })
 
 test('workspace tree toggling merges descendant picks, preserves unrelated picks, and ignores inherited or unknown ids', () => {

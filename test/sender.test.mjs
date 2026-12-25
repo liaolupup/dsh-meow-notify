@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { createGlobalSendGate, createLlmRateLimiter } from '../lib/limits.js'
 import { createSender } from '../lib/sender.js'
-import { buildPushPayload } from '../lib/format.js'
+import { applyTitlePrefix, buildPushPayload } from '../lib/format.js'
 import { createMeowNotifyTool } from '../lib/tool.js'
 
 const KEY = 'mw_abcdefghijklmnopqrstuv'
@@ -211,6 +211,7 @@ test('sendTest sends even when notifications are disabled and reports failures w
   assert.deepEqual(sent, { ok: true, sent: true, replyEnabled: false, taskId: 'task-1' })
   assert.equal(h.sends.length, 1)
   assert.ok(h.sends[0].title.includes('测试'))
+  assert.equal(h.sends[0].title, '【DSH】 MeoW 通知测试')
   assert.equal(h.sends[0].allowReply, false)
   assert.equal(h.sends[0].taskId, undefined)
   assert.equal('taskId' in h.sends[0], false)
@@ -258,6 +259,94 @@ test('sendTest command mode always allows reply; page mode stays no-reply even w
   assert.equal('taskId' in page.sends[0], false)
   assert.equal('apiKey' in page.sends[0], false)
   assert.equal(page.closes.length, 0)
+})
+
+test('title prefix applies at the sender boundary to page and command tests', async () => {
+  const cases = [
+    { settings: {}, expected: '【DSH】 MeoW 通知测试' },
+    { settings: { titlePrefix: undefined }, expected: '【DSH】 MeoW 通知测试' },
+    { settings: { titlePrefix: '【值班】' }, expected: '【值班】 MeoW 通知测试' },
+    { settings: { titlePrefix: '  【值班】   提醒  ' }, expected: '【值班】 提醒 MeoW 通知测试' },
+    { settings: { titlePrefix: '' }, expected: 'MeoW 通知测试' },
+    { settings: { titlePrefix: '   ' }, expected: 'MeoW 通知测试' },
+    { settings: { titlePrefix: 'x'.repeat(33) }, expected: 'MeoW 通知测试' },
+  ]
+  for (const mode of ['page', 'command']) {
+    for (const { settings, expected } of cases) {
+      const historyCalls = []
+      const h = makeHarness({
+        settings,
+        history: { recordSent(input) { historyCalls.push(input); return Promise.resolve() } },
+      })
+      const result = await h.sender.sendTest({ mode })
+      const label = JSON.stringify({ mode, settings })
+      assert.equal(result.ok, true, label)
+      assert.equal(h.sends[0].title, expected, label)
+      assert.equal(historyCalls[0].title, expected, label)
+    }
+  }
+})
+
+test('all automatic, tool, and test paths use the custom prefix or empty prefix and record the same titles in history', async () => {
+  for (const [titlePrefix, expected] of [
+    ['【值班】', (title) => `【值班】 ${title}`],
+    ['', (title) => title],
+  ]) {
+    const historyCalls = []
+    const h = makeHarness({
+      settings: {
+        titlePrefix,
+        remoteDecisions: true,
+        replyPolicy: { approval: true, question: true, completion: true, goal: true, tool: true },
+      },
+      history: { recordSent(input) { historyCalls.push(input); return Promise.resolve() } },
+    })
+    await h.sender.notifyPrompt({ sessionId: 's1', kind: 'approval', title: '审批标题', message: '审批正文' })
+    await h.sender.notifyCompletion({ sessionId: 's1', kind: 'completion', title: '任务完成：项目', message: '完成正文' })
+    await h.sender.notifyCompletion({ sessionId: 's1', kind: 'goal', title: '目标完成：项目', message: '目标正文' })
+    h.advance(2000)
+    await h.sender.notifyTool({ sessionId: 's1', title: '模型标题', message: '模型正文' })
+    h.advance(2000)
+    await h.sender.sendTest({ mode: 'command' })
+    const titles = ['审批标题', '任务完成：项目', '目标完成：项目', '模型标题', 'MeoW 通知测试'].map(expected)
+    assert.deepEqual(h.sends.map(send => send.title), titles, JSON.stringify(titlePrefix))
+    assert.deepEqual(historyCalls.map(record => record.title), titles, JSON.stringify(titlePrefix))
+    if (titlePrefix === '') assert.ok(titles.every(title => !title.startsWith(' ')))
+  }
+})
+
+test('a long title is truncated with the prefix kept first and history stores the actual prefixed payload title', async () => {
+  const historyCalls = []
+  const h = makeHarness({
+    history: { recordSent(input) { historyCalls.push(input); return Promise.resolve() } },
+  })
+  await h.sender.notifyTool({
+    sessionId: 's1',
+    title: '长标题'.repeat(100),
+    message: '正文',
+    expectReply: false,
+  })
+  assert.ok(h.sends[0].title.startsWith('【DSH】 '))
+  assert.ok(h.sends[0].title.length > 200)
+  const actualPayload = buildPushPayload({ title: h.sends[0].title, message: '正文', category: 'DSH 通知' })
+  assert.equal(actualPayload.title.length, 200)
+  assert.ok(actualPayload.title.startsWith('【DSH】 '))
+  assert.equal(historyCalls[0].title, actualPayload.title)
+  assert.equal(historyCalls[0].title.length, 200)
+})
+
+test('the meow_notify rate-limit and dedupe hash stays based on the raw title and message when the prefix changes', async () => {
+  const h = makeHarness({ limiterOptions: { minIntervalMs: 0, maxPerHour: 100 } })
+  assert.equal((await h.sender.notifyTool({
+    sessionId: 's1', title: '同一标题', message: '同一正文', expectReply: false,
+  })).ok, true)
+  h.effective.titlePrefix = '【新】'
+  h.advance(1000)
+  const duplicate = await h.sender.notifyTool({
+    sessionId: 's1', title: '同一标题', message: '同一正文', expectReply: false,
+  })
+  assert.equal(duplicate.reason, 'duplicate')
+  assert.equal(h.sends.length, 1)
 })
 
 test('auto sends honor an already-aborted notification signal', async () => {
@@ -312,7 +401,7 @@ test('successful prompt, completion, and tool sends record history with actual p
   let record = historyCalls[0]
   assert.equal(record.kind, 'approval')
   assert.equal(record.taskId, 'task-1')
-  assert.equal(record.title, '审批标题')
+  assert.equal(record.title, '【DSH】 审批标题')
   assert.equal(record.message, '审批正文')
   assert.equal(record.category, 'DSH 通知')
   assert.equal(record.replyEnabled, true)
@@ -355,12 +444,13 @@ test('successful prompt, completion, and tool sends record history with actual p
     context,
   })
   const expected = buildPushPayload({
-    title: longTitle,
+    title: applyTitlePrefix(longTitle),
     message: longMessage,
     category: 'DSH 通知',
     taskId: 'task-5',
     replyOptions,
   })
+  assert.ok(expected.title.startsWith('【DSH】 '))
   record = historyCalls[4]
   assert.equal(record.kind, 'tool')
   assert.equal(record.title, expected.title)
@@ -394,6 +484,7 @@ test('sendTest records command and page modes with the right reply state and con
   assert.equal(historyCalls[0].expectReply, true)
   assert.equal(historyCalls[0].replyEnabled, true)
   assert.ok(historyCalls[0].title.includes('测试'))
+  assert.equal(historyCalls[0].title, '【DSH】 MeoW 通知测试')
   assert.equal(historyCalls[0].workspaceName, 'proj')
   assert.equal(historyCalls[0].sessionTitle, '测试会话')
   assert.equal(historyCalls[0].sessionId, 's1')
@@ -478,7 +569,7 @@ test('notifyPrompt is reminder-only when remoteDecisions is false or its approva
   assert.equal('taskId' in remoteOff.sends[0], false)
   assert.equal('apiKey' in remoteOff.sends[0], false)
   assert.equal('replyOptions' in remoteOff.sends[0], false)
-  assert.equal(remoteOff.sends[0].title, 'T')
+  assert.equal(remoteOff.sends[0].title, '【DSH】 T')
 
   const approvalOff = make({ remoteDecisions: true, replyPolicy: { approval: false } })
   const a = await approvalOff.sender.notifyPrompt({
@@ -737,7 +828,7 @@ test('scheduled automation meow_notify sends while focused, consuming limiter, g
   assert.equal(result.taskId, 'task-1')
   assert.equal(result.questionId, 'q-1')
   assert.equal(h.sends.length, 1)
-  assert.equal(h.sends[0].title, '定时任务')
+  assert.equal(h.sends[0].title, '【DSH】 定时任务')
   assert.equal(h.sends[0].allowReply, true)
   assert.equal(h.sends[0].taskId, 'task-1')
   assert.equal(h.sends[0].apiKey, KEY)
@@ -746,7 +837,7 @@ test('scheduled automation meow_notify sends while focused, consuming limiter, g
   assert.equal(historyCalls.length, 1)
   assert.equal(historyCalls[0].kind, 'tool')
   assert.equal(historyCalls[0].taskId, 'task-1')
-  assert.equal(historyCalls[0].title, '定时任务')
+  assert.equal(historyCalls[0].title, '【DSH】 定时任务')
   assert.equal(historyCalls[0].replyEnabled, true)
 
   const tooSoon = await h.sender.notifyTool({
@@ -953,11 +1044,11 @@ test('meow_notify end-to-end: scheduled automation sends while focused and a lat
   )
   assert.deepEqual(scheduled, { sent: true, replyEnabled: false })
   assert.equal(h.sends.length, 1)
-  assert.equal(h.sends[0].title, '定时汇总')
+  assert.equal(h.sends[0].title, '【DSH】 定时汇总')
   assert.equal(h.sends[0].allowReply, false)
   assert.equal(historyCalls.length, 1)
   assert.equal(historyCalls[0].kind, 'tool')
-  assert.equal(historyCalls[0].title, '定时汇总')
+  assert.equal(historyCalls[0].title, '【DSH】 定时汇总')
   assert.equal(historyCalls[0].replyEnabled, false)
   assert.equal(checkCalls, 1)
 

@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 包版本为 `1.0.0`，已于 2026-12-25 发布到 npm（npm 上历史 `0.0.1` 已撤回）。
+- 包版本为 `1.0.1`，已于 2026-12-25 发布到 npm；上一版本 `1.0.0` 已于 2026-12-25 发布，npm 上历史 `0.0.1` 已撤回。
 - GitHub 仓库 `https://github.com/liaolupup/dsh-meow-notify` 已创建并推送 `main`。
 - 社区市场 dshopen.org 的收录申请已提交：https://github.com/polang233/dsh-plugin-index/issues/1296 ，当前等待维护者审核，**尚未收录**。
 - 以下为后续版本发布与维护步骤。

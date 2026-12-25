@@ -2,10 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  applyTitlePrefix,
   buildPushPayload,
   buildReplyOptions,
+  DEFAULT_TITLE_PREFIX,
   formatReplyForAgent,
+  normalizeTitlePrefix,
   summarizeQuestions,
+  TITLE_PREFIX_MAX_UNITS,
   toMeowId,
   truncateUtf16,
   MAX_LABEL_UNITS,
@@ -187,4 +191,64 @@ test('summarizeQuestions numbers multiple questions and truncates to maxUnits', 
   assert.ok(!hasLoneSurrogate(summary))
   assert.equal(summarizeQuestions([{ question: '只有一问？' }], 100), '只有一问？')
   assert.ok(summarizeQuestions([{ question: '第一问？' }, { question: '第二问？' }], 100).includes('2. 第二问？'))
+})
+
+test('title prefix constants and normalization keep defaults, trimming, collapsing, and bounds predictable', () => {
+  assert.equal(DEFAULT_TITLE_PREFIX, '【DSH】')
+  assert.equal(TITLE_PREFIX_MAX_UNITS, 32)
+  assert.equal(normalizeTitlePrefix(undefined), undefined)
+  assert.equal(normalizeTitlePrefix(null), undefined)
+  assert.equal(normalizeTitlePrefix(42), undefined)
+  assert.equal(normalizeTitlePrefix({}), undefined)
+  assert.equal(normalizeTitlePrefix('   '), '')
+  assert.equal(normalizeTitlePrefix('  【DSH】  '), '【DSH】')
+  assert.equal(normalizeTitlePrefix('【值班】   提醒'), '【值班】 提醒')
+  assert.equal(normalizeTitlePrefix('x'.repeat(TITLE_PREFIX_MAX_UNITS)), 'x'.repeat(TITLE_PREFIX_MAX_UNITS))
+  assert.equal(normalizeTitlePrefix('x'.repeat(TITLE_PREFIX_MAX_UNITS + 1)), undefined)
+  assert.equal(normalizeTitlePrefix('bad\u0000prefix'), undefined)
+  assert.equal(normalizeTitlePrefix('bad\u0085prefix'), undefined)
+  assert.equal(normalizeTitlePrefix('bad\tprefix'), undefined)
+  assert.equal(normalizeTitlePrefix('bad\nprefix'), undefined)
+  for (const invisible of [
+    '\u200B',
+    '\u200B\u200C',
+    '\u2060',
+    '\uFEFF',
+    '\u202A\u202E',
+    '\u2066\u2069',
+    ' \u200B\u2060\uFEFF ',
+    '\u200B'.repeat(TITLE_PREFIX_MAX_UNITS + 1),
+  ]) {
+    assert.equal(normalizeTitlePrefix(invisible), '', JSON.stringify(invisible))
+  }
+  const family = '👨‍👩‍👧'
+  assert.equal(normalizeTitlePrefix(family), family)
+  assert.equal(normalizeTitlePrefix(`  ${family}  `), family)
+})
+
+test('applyTitlePrefix uses the default only for undefined, honors empty, cleans, and never emits a lone prefix', () => {
+  assert.equal(applyTitlePrefix('MeoW 通知测试'), '【DSH】 MeoW 通知测试')
+  assert.equal(applyTitlePrefix('  MeoW   通知测试  '), '【DSH】 MeoW 通知测试')
+  assert.equal(applyTitlePrefix('MeoW 通知测试', '【值班】'), '【值班】 MeoW 通知测试')
+  assert.equal(applyTitlePrefix('MeoW 通知测试', '  【值班】  提醒  '), '【值班】 提醒 MeoW 通知测试')
+  assert.equal(applyTitlePrefix('MeoW 通知测试', ''), 'MeoW 通知测试')
+  assert.equal(applyTitlePrefix('  MeoW 通知测试  ', ''), 'MeoW 通知测试')
+  assert.equal(applyTitlePrefix('MeoW 通知测试', '   '), 'MeoW 通知测试')
+  assert.equal(applyTitlePrefix('MeoW 通知测试', 'x'.repeat(TITLE_PREFIX_MAX_UNITS + 1)), 'MeoW 通知测试')
+  assert.equal(applyTitlePrefix('MeoW 通知测试', 'bad\u0000prefix'), 'MeoW 通知测试')
+  assert.equal(applyTitlePrefix('x', '\u200B'), 'x')
+  assert.equal(applyTitlePrefix('x', '\u200B\uFEFF'), 'x')
+  assert.equal(applyTitlePrefix('x', '👨‍👩‍👧'), '👨‍👩‍👧 x')
+  assert.equal(applyTitlePrefix('   ', '【DSH】'), '')
+  assert.equal(applyTitlePrefix('', '【DSH】'), '')
+  assert.equal(applyTitlePrefix(undefined, '【DSH】'), '')
+})
+
+test('the prefixed title flows through buildPushPayload truncation with the prefix kept first', () => {
+  const title = applyTitlePrefix('T'.repeat(300))
+  assert.ok(title.startsWith(`${DEFAULT_TITLE_PREFIX} `))
+  const pushed = buildPushPayload({ title, message: 'M', category: 'DSH 通知' })
+  assert.equal(pushed.title.length, MAX_TITLE_UNITS)
+  assert.ok(pushed.title.startsWith(`${DEFAULT_TITLE_PREFIX} `))
+  assert.equal(pushed.payload.title, pushed.title)
 })

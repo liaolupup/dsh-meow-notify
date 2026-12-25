@@ -201,7 +201,7 @@ async function loadPlugin() {
 test('manifest, locales, icon, cordis patch, and client syntax satisfy the bundle contract', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'dsh-meow-notify')
-  assert.equal(pkg.version, '1.0.0')
+  assert.equal(pkg.version, '1.0.1')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.exports['.'], './index.js')
   assert.equal(pkg.exports['./client'], './client.js')
@@ -425,7 +425,7 @@ test('meow_notify tool rejects missing agents, subagents, disabled, unconfigured
       const success = await tool.execute(args, exec)
       assert.deepEqual(success, { sent: true, replyEnabled: false })
       assert.equal(state.pushes.length, 1)
-      assert.equal(state.pushes[0].body.title, '标题')
+      assert.equal(state.pushes[0].body.title, '【DSH】 标题')
       assert.equal(state.pushes[0].body.msg, '正文')
       assert.equal('taskId' in state.pushes[0].body, false)
       assert.equal('replyOptions' in state.pushes[0].body, false)
@@ -656,7 +656,7 @@ test('foreground presence exempts scheduled automation meow_notify while ordinar
       )
       assert.deepEqual(scheduled, { sent: true, replyEnabled: false })
       assert.equal(state.pushes.length, 1)
-      assert.equal(state.pushes[0].body.title, '定时自动化提醒')
+      assert.equal(state.pushes[0].body.title, '【DSH】 定时自动化提醒')
       assert.equal(state.pushes[0].body.replyOptions, undefined)
       assert.equal(state.pulls.length, 0)
 
@@ -680,7 +680,7 @@ test('foreground presence exempts scheduled automation meow_notify while ordinar
     })
     await cleanupDisposers(fake.disposers)
     const saved = JSON.parse(fs.readFileSync(historyFile, 'utf8'))
-    assert.equal(saved.entries.some(entry => entry.title === '定时自动化提醒'), true)
+    assert.equal(saved.entries.some(entry => entry.title === '【DSH】 定时自动化提醒'), true)
     assert.equal(saved.entries.some(entry => entry.title === '手动会话提醒'), false)
     assert.equal(saved.entries.some(entry => entry.title === '目标回合提醒'), false)
     assert.equal(saved.entries.some(entry => entry.title === '旧会话提醒'), false)
@@ -751,6 +751,7 @@ test('/meow status, mute, unmute, invalid input, and test command messages never
     assert.ok(testResult.text.includes('已发送'))
     assert.equal(state.pushes.length, 1)
     assert.equal(state.pushes[0].body.title.includes('测试'), true)
+    assert.equal(state.pushes[0].body.title, '【DSH】 MeoW 通知测试')
     assert.equal(typeof state.pushes[0].body.taskId, 'string')
     assert.equal(state.pushes[0].authorization, `Bearer ${KEY}`)
 
@@ -803,7 +804,7 @@ test('apply records a successful meow_notify send into the configured history fi
     assert.equal(saved.entries.length, 1)
     const entry = saved.entries[0]
     assert.equal(entry.kind, 'tool')
-    assert.equal(entry.title, '历史测试标题')
+    assert.equal(entry.title, '【DSH】 历史测试标题')
     assert.equal(entry.message, '历史测试正文')
     assert.equal(typeof entry.taskId, 'string')
     assert.equal(state.pushes[0].body.taskId, undefined)
@@ -818,6 +819,43 @@ test('apply records a successful meow_notify send into the configured history fi
     assert.equal(entry.status, 'sent')
     assert.equal(JSON.stringify(saved).includes(KEY), false)
   })
+})
+
+test('saved custom and empty titlePrefix values flow from the settings record to MeoW payloads and history', async () => {
+  for (const [index, [titlePrefix, expected]] of [
+    ['【值班】', '【值班】 端到端标题'],
+    ['', '端到端标题'],
+  ].entries()) {
+    await withMeowServer(async ({ baseUrl, state }) => {
+      const historyFile = newHistoryFile()
+      const fake = createFakeCtx()
+      fake.credentials.records.set(SETTINGS_KEY, {
+        kind: 'grant',
+        payload: { enabled: true, nickname: 'Nick', titlePrefix },
+      })
+      fake.credentials.records.set(API_KEY_KEY, { kind: 'api-key', key: KEY })
+      const plugin = await loadPlugin()
+      await plugin.apply(fake.ctx, {
+        baseUrl,
+        manageBaseUrl: baseUrl,
+        secretsFile: MISSING_SECRET_FILE,
+        historyFile,
+        historyMaxEntries: 50,
+      })
+      const agent = makeAgent(`session-prefix-${index}`)
+      const result = await fake.tools[0].execute(
+        { title: '端到端标题', message: '正文', expectReply: false },
+        { agent, signal: new AbortController().signal },
+      )
+      assert.deepEqual(result, { sent: true, replyEnabled: false })
+      assert.equal(state.pushes.length, 1)
+      assert.equal(state.pushes[0].body.title, expected)
+      await cleanupDisposers(fake.disposers)
+      const saved = JSON.parse(fs.readFileSync(historyFile, 'utf8'))
+      assert.equal(saved.entries.length, 1)
+      assert.equal(saved.entries[0].title, expected)
+    })
+  }
 })
 
 test.after(() => {

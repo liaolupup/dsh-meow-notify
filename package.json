@@ -1,6 +1,6 @@
 {
   "name": "dsh-meow-notify",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MeoW Notifications — a standalone DeepSeek Harness plugin for the MeoW app on HarmonyOS phones. Pushes approvals, questions, completions, goal updates, and model notifications to your phone through MeoW, with optional phone answers, notification history, and workspace exclusions; other-platform MeoW versions are not verified or supported targets.",
   "type": "module",
   "license": "MIT",

@@ -31,6 +31,8 @@ window.__ModuleLoader__.load({
       goal: false,
       tool: false,
     }
+    const DEFAULT_TITLE_PREFIX = '【DSH】'
+    const TITLE_PREFIX_MAX_UNITS = 32
 
     function normalizeReplyPolicy(value) {
       const input = value && typeof value === 'object' ? value : {}
@@ -327,6 +329,9 @@ window.__ModuleLoader__.load({
         "group.notifications": "通知",
         "enabled": "启用通知",
         "suppressWhenFocused": "DSH 在前台时不推送普通对话和系统通知",
+        "titlePrefix": "通知标题前缀",
+        "titlePrefix.placeholder": "默认 【DSH】",
+        "titlePrefix.hint": "默认 【DSH】；留空则不加前缀（标题前不会留下空格）。前缀与标题之间会自动加一个空格，最多 32 个 UTF-16 单元。",
         "nickname": "MeoW 昵称",
         "nickname.placeholder": "与 MeoW 中接收通知的昵称一致",
         "apiKey": "API Key",
@@ -455,6 +460,9 @@ window.__ModuleLoader__.load({
         "group.notifications": "Notifications",
         "enabled": "Enable notifications",
         "suppressWhenFocused": "Don't notify ordinary chats or system notices while DSH is focused",
+        "titlePrefix": "Notification title prefix",
+        "titlePrefix.placeholder": "Default: 【DSH】",
+        "titlePrefix.hint": "Default 【DSH】; leave blank to add no prefix (no leading space is left). One space is added between the prefix and the title; up to 32 UTF-16 units.",
         "nickname": "MeoW nickname",
         "nickname.placeholder": "Match the nickname that receives notifications in MeoW",
         "apiKey": "API key",
@@ -769,6 +777,7 @@ window.__ModuleLoader__.load({
       const [tab, setTab] = React.useState('settings')
       const [excludedWorkspaces, setExcludedWorkspaces] = React.useState([])
       const [excludeOpen, setExcludeOpen] = React.useState(false)
+      const [titlePrefix, setTitlePrefix] = React.useState(DEFAULT_TITLE_PREFIX)
       const excludeControlRef = React.useRef(null)
       const historyRootRef = React.useRef(null)
 
@@ -780,6 +789,7 @@ window.__ModuleLoader__.load({
         setReplyPolicy(normalizeReplyPolicy(nextView.replyPolicy))
         setNickname(typeof nextView.nickname === 'string' ? nextView.nickname : '')
         setExcludedWorkspaces(Array.isArray(nextView.excludedWorkspaces) ? nextView.excludedWorkspaces.slice() : [])
+        setTitlePrefix(typeof nextView.titlePrefix === 'string' ? nextView.titlePrefix : DEFAULT_TITLE_PREFIX)
         setApiKey('')
       }, [])
 
@@ -877,6 +887,8 @@ window.__ModuleLoader__.load({
             if (suppressWhenFocused !== (view.suppressWhenFocused !== false)) {
               patch.suppressWhenFocused = suppressWhenFocused
             }
+            const savedTitlePrefix = typeof view.titlePrefix === 'string' ? view.titlePrefix : DEFAULT_TITLE_PREFIX
+            if (titlePrefix.trim() !== savedTitlePrefix) patch.titlePrefix = titlePrefix.trim()
             if (nickname.trim() !== (view.nickname || '')) patch.nickname = nickname.trim()
             const savedPolicy = normalizeReplyPolicy(view.replyPolicy)
             const policyChanged = REPLY_POLICY_KEYS.some(function (key) {
@@ -891,6 +903,7 @@ window.__ModuleLoader__.load({
             patch.enabled = enabled
             patch.remoteDecisions = remoteDecisions
             patch.suppressWhenFocused = suppressWhenFocused
+            patch.titlePrefix = titlePrefix.trim()
             patch.nickname = nickname.trim()
             patch.replyPolicy = normalizeReplyPolicy(replyPolicy)
             patch.excludedWorkspaces = excludedWorkspaces.slice()
@@ -1085,6 +1098,29 @@ window.__ModuleLoader__.load({
                     onClick: function () { setSuppressWhenFocused(function (value) { return !value }) },
                   },
                   h('span', { className: 'dsh-meow-switch-knob' }),
+                ),
+              ),
+              h(
+                'div',
+                { className: 'dsh-meow-field' },
+                h('label', { htmlFor: 'dsh-meow-title-prefix', className: 'dsh-meow-label' }, t('titlePrefix')),
+                h('input', {
+                  id: 'dsh-meow-title-prefix',
+                  className: 'dsh-meow-input',
+                  type: 'text',
+                  value: titlePrefix,
+                  placeholder: t('titlePrefix.placeholder'),
+                  maxLength: TITLE_PREFIX_MAX_UNITS,
+                  autoComplete: 'off',
+                  spellCheck: false,
+                  disabled: disabled,
+                  'aria-describedby': 'dsh-meow-title-prefix-hint',
+                  onChange: function (event) { setTitlePrefix(event.target.value) },
+                }),
+                h(
+                  'div',
+                  { id: 'dsh-meow-title-prefix-hint', className: 'dsh-meow-hint' },
+                  t('titlePrefix.hint'),
                 ),
               ),
               h(

@@ -133,6 +133,7 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     '平台范围', '鸿蒙手机（HarmonyOS）上的 MeoW 应用', '## 模型通知（`meow_notify`）',
     'subagent_unsupported', 'expectReply', 'replyEnabled', 'rate_limited', 'foreground',
     '"title":"周报已生成"', 'DSH Schedule 到期提醒', '约 90 秒', '每小时最多 8 条', '10 分钟内不重复',
+    'titlePrefix', '【DSH】 MeoW 通知测试',
   ]) {
     assert.ok(zhDetail.includes(needle), `Chinese detail must include ${needle}`)
   }
@@ -140,6 +141,7 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     'Platform scope', 'MeoW app on HarmonyOS phones', '## Sending model notifications (`meow_notify`)',
     'subagent_unsupported', 'expectReply', 'replyEnabled', 'rate_limited', 'foreground',
     '"title":"Weekly report is ready"', 'DSH Schedule due-reminder exemption', '90 seconds', 'at most 8 per hour', 'within 10 minutes',
+    'titlePrefix', '【DSH】 MeoW 通知测试',
   ]) {
     assert.ok(enDetail.includes(needle), `English detail must include ${needle}`)
   }
@@ -150,6 +152,10 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
   }
   assert.ok(zhDetail.includes('Host 通知服务与 Web 设置页'))
   assert.ok(enDetail.includes('Host notification service and a Web settings client'))
+  assert.ok(zhDetail.includes('最终标题清理后'), 'Chinese detail must state the accurate prefix combination point')
+  assert.ok(enDetail.includes('after the final title cleanup'), 'English detail must state the accurate prefix combination point')
+  assert.equal(zhDetail.includes('最多 32 个字符'), false)
+  assert.equal(enDetail.includes('32-character limit'), false)
   assert.ok(zhDetail.includes('不会等待手机回复') && zhDetail.includes('15 秒'))
   assert.ok(enDetail.includes('does not wait for a phone reply') && enDetail.includes('15 seconds'))
   assert.ok(zhDetail.includes('replyPolicy.tool=true') && enDetail.includes('replyPolicy.tool=true'))
@@ -172,7 +178,7 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
   assert.ok(readme.includes('https://dshopen.org/index.json'))
   assert.ok(readme.includes('https://github.com/liaolupup/dsh-meow-notify'))
   assert.ok(readme.includes('Plugins → Discover'))
-  assert.ok(readme.includes('1.0.0` 已发布到 npm'))
+  assert.ok(readme.includes('1.0.1` 已发布到 npm'))
   assert.ok(readme.includes('收录申请 #1296'))
   assert.ok(readme.includes('可直接作为 Git 索引源添加'))
   assert.ok(readme.includes('示例数据'))
@@ -191,9 +197,12 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     'rate_limited', '`retryAfterSec`', '`status`', 'DSH Schedule 到期提醒', '/meow test', '约 90 秒',
     '每小时最多 8 条', '10 分钟内不重复', '通知历史',
     '成功发送时返回 `{sent:true, replyEnabled, ...}`', '失败/跳过时通常只有 `{sent:false, reason?, ...}`', 'replyPolicy.tool=true',
+    '通知标题前缀', '`titlePrefix`', '【DSH】 MeoW 通知测试', '留空',
+    '最多 32 个 UTF-16 单元',
   ]) {
     assert.ok(readme.includes(needle), `README must include ${needle}`)
   }
+  assert.equal(readme.includes('最多 32 个字符'), false)
 
   const screenshots = [...new Set([...readme.matchAll(/docs\/screenshots\/[A-Za-z0-9._/-]+\.png/g)].map(match => match[0]))]
   for (const screenshot of SCREENSHOTS) {
@@ -229,6 +238,8 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     assert.ok(releasing.includes(needle), `RELEASING.md must include ${needle}`)
   }
   assert.ok(releasing.includes('尚未收录'), 'RELEASING must not claim the community market has already listed the plugin')
+  assert.ok(releasing.includes('`1.0.1`'), 'RELEASING current status must name the new version')
+  assert.ok(releasing.includes('`1.0.0`'), 'RELEASING keeps the previously published version fact')
 })
 
 test('market index is format 1 and mirrors package, locale, and icon metadata without local paths', () => {

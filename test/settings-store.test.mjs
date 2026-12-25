@@ -57,6 +57,7 @@ test('settings store defaults: enabled true, remoteDecisions true, no key, sourc
     enabled: true, remoteDecisions: true, replyPolicy: DEFAULT_POLICY,
     excludedWorkspaces: [],
     suppressWhenFocused: true,
+    titlePrefix: '【DSH】',
     nickname: '', hasApiKey: false, source: 'none',
   })
   assert.deepEqual(settings.replyPolicy, DEFAULT_POLICY)
@@ -91,6 +92,7 @@ test('credential records outrank config, environment, and defaults every time th
     replyPolicy: DEFAULT_POLICY,
     excludedWorkspaces: [],
     suppressWhenFocused: true,
+    titlePrefix: '【DSH】',
   })
   assert.equal(JSON.stringify(view).includes(KEY), false)
 })
@@ -237,6 +239,7 @@ test('save persists a grant record, merges fields, and the view never includes t
     replyPolicy: DEFAULT_POLICY,
     excludedWorkspaces: [],
     suppressWhenFocused: true,
+    titlePrefix: '【DSH】',
   })
   assert.equal('apiKey' in view, false)
   const merged = await store.save({ enabled: true })
@@ -611,4 +614,137 @@ test('excluded workspaces resolve from config then saved records, normalize inpu
   const tooMany = Array.from({ length: 501 }, (_, index) => 'ws' + index)
   await rejects(tooMany, /不能超过 500/)
   assert.deepEqual(credentials.records.get(SETTINGS_KEY).payload.excludedWorkspaces, [])
+})
+
+test('resolveConfig keeps default, custom, and empty title prefixes while invalid static values fall back to default', () => {
+  assert.equal(resolveConfig({}).titlePrefix, '【DSH】')
+  assert.equal(resolveConfig({ titlePrefix: ' 【值班】 ' }).titlePrefix, '【值班】')
+  assert.equal(resolveConfig({ titlePrefix: '' }).titlePrefix, '')
+  assert.equal(resolveConfig({ titlePrefix: '   ' }).titlePrefix, '')
+  assert.equal(resolveConfig({ titlePrefix: 'x'.repeat(33) }).titlePrefix, '【DSH】')
+  assert.equal(resolveConfig({ titlePrefix: 'bad\u0000prefix' }).titlePrefix, '【DSH】')
+  assert.equal(resolveConfig({ titlePrefix: 42 }).titlePrefix, '【DSH】')
+  assert.equal(resolveConfig({ titlePrefix: '\u200B' }).titlePrefix, '')
+  assert.equal(resolveConfig({ titlePrefix: '\u200B\u200C \u2060\uFEFF' }).titlePrefix, '')
+  assert.equal(resolveConfig({ titlePrefix: '👨‍👩‍👧' }).titlePrefix, '👨‍👩‍👧')
+})
+
+test('titlePrefix defaults to 【DSH】, resolves from static config/record, and empty record values override the default', async () => {
+  const defaults = createSettingsStore(baseOptions({ credentials: createFakeCredentials() }))
+  assert.equal((await defaults.get()).titlePrefix, '【DSH】')
+  assert.equal((await defaults.getView()).titlePrefix, '【DSH】')
+
+  const staticEmpty = createSettingsStore(baseOptions({
+    credentials: createFakeCredentials(),
+    config: { titlePrefix: '' },
+  }))
+  assert.equal((await staticEmpty.get()).titlePrefix, '')
+  assert.equal((await staticEmpty.getView()).titlePrefix, '')
+
+  const staticCustom = createSettingsStore(baseOptions({
+    credentials: createFakeCredentials(),
+    config: { titlePrefix: '  【静态】  ' },
+  }))
+  assert.equal((await staticCustom.get()).titlePrefix, '【静态】')
+
+  const recordCustom = createSettingsStore(baseOptions({
+    credentials: createFakeCredentials({
+      [SETTINGS_KEY]: { kind: 'grant', payload: { titlePrefix: '  【记录】  ' } },
+    }),
+    config: { titlePrefix: '【静态】' },
+  }))
+  assert.equal((await recordCustom.get()).titlePrefix, '【记录】')
+  assert.equal((await recordCustom.getView()).source, 'settings')
+
+  for (const stored of ['', '   ']) {
+    const recordEmpty = createSettingsStore(baseOptions({
+      credentials: createFakeCredentials({
+        [SETTINGS_KEY]: { kind: 'grant', payload: { titlePrefix: stored } },
+      }),
+      config: { titlePrefix: '【静态】' },
+    }))
+    assert.equal((await recordEmpty.get()).titlePrefix, '', JSON.stringify(stored))
+    assert.equal((await recordEmpty.getView()).titlePrefix, '', JSON.stringify(stored))
+    assert.equal((await recordEmpty.getView()).source, 'settings', JSON.stringify(stored))
+  }
+
+  const invalidRecord = createSettingsStore(baseOptions({
+    credentials: createFakeCredentials({
+      [SETTINGS_KEY]: { kind: 'grant', payload: { titlePrefix: 'x'.repeat(33) } },
+    }),
+    config: { titlePrefix: '【静态】' },
+  }))
+  assert.equal((await invalidRecord.get()).titlePrefix, '【静态】')
+
+  const invisibleRecord = createSettingsStore(baseOptions({
+    credentials: createFakeCredentials({
+      [SETTINGS_KEY]: { kind: 'grant', payload: { titlePrefix: '\u200B\u2060' } },
+    }),
+    config: { titlePrefix: '【静态】' },
+  }))
+  assert.equal((await invisibleRecord.get()).titlePrefix, '')
+  assert.equal((await invisibleRecord.getView()).titlePrefix, '')
+  assert.equal((await invisibleRecord.getView()).source, 'settings')
+})
+
+test('save validates titlePrefix, supports empty as a real override, merges it, and keeps other fields', async () => {
+  const credentials = createFakeCredentials()
+  const store = createSettingsStore(baseOptions({
+    credentials,
+    config: { titlePrefix: '【静态】', nickname: 'Static' },
+  }))
+  let view = await store.save({ titlePrefix: '  【值班】   提醒  ' })
+  assert.deepEqual(credentials.records.get(SETTINGS_KEY), {
+    kind: 'grant',
+    payload: { titlePrefix: '【值班】 提醒' },
+  })
+  assert.equal(view.titlePrefix, '【值班】 提醒')
+  assert.equal((await store.get()).titlePrefix, '【值班】 提醒')
+
+  view = await store.save({ titlePrefix: '' })
+  assert.deepEqual(credentials.records.get(SETTINGS_KEY), {
+    kind: 'grant',
+    payload: { titlePrefix: '' },
+  })
+  assert.equal(view.titlePrefix, '')
+  assert.equal((await store.get()).titlePrefix, '', 'an explicit empty prefix overrides static config/default')
+
+  await store.save({ titlePrefix: '   ' })
+  assert.equal((await store.get()).titlePrefix, '')
+  assert.equal(credentials.records.get(SETTINGS_KEY).payload.titlePrefix, '')
+
+  view = await store.save({ titlePrefix: '\u200B\u200C' })
+  assert.equal(view.titlePrefix, '', 'an invisible-only prefix is treated as an explicit empty prefix')
+  assert.equal((await store.get()).titlePrefix, '')
+  assert.equal(credentials.records.get(SETTINGS_KEY).payload.titlePrefix, '')
+
+  view = await store.save({ titlePrefix: '👨‍👩‍👧' })
+  assert.equal(view.titlePrefix, '👨‍👩‍👧')
+  assert.equal((await store.get()).titlePrefix, '👨‍👩‍👧')
+  assert.equal(credentials.records.get(SETTINGS_KEY).payload.titlePrefix, '👨‍👩‍👧')
+
+  await store.save({ titlePrefix: '【新】', enabled: false })
+  assert.deepEqual(credentials.records.get(SETTINGS_KEY).payload, { titlePrefix: '【新】', enabled: false })
+  await store.save({ enabled: true, nickname: 'Nick' })
+  assert.deepEqual(credentials.records.get(SETTINGS_KEY).payload, {
+    titlePrefix: '【新】',
+    enabled: true,
+    nickname: 'Nick',
+  })
+
+  const snapshot = JSON.stringify([...credentials.records])
+  await assert.rejects(() => store.save({ titlePrefix: 42 }), /标题前缀必须是文本/)
+  await assert.rejects(
+    () => store.save({ titlePrefix: 'x'.repeat(33) }),
+    /标题前缀最多 32 个 UTF-16 单元，且不能包含控制字符/,
+  )
+  await assert.rejects(
+    () => store.save({ titlePrefix: 'bad\u0000prefix' }),
+    /标题前缀最多 32 个 UTF-16 单元，且不能包含控制字符/,
+  )
+  await assert.rejects(
+    () => store.save({ titlePrefix: 'bad\u0085prefix' }),
+    /标题前缀最多 32 个 UTF-16 单元，且不能包含控制字符/,
+  )
+  assert.equal(JSON.stringify([...credentials.records]), snapshot)
 })
