@@ -2,9 +2,9 @@
 
 > **平台说明**：本插件对接的是**鸿蒙手机（HarmonyOS）上的 MeoW 应用**，解决“离开电脑后，手机上收不到 DSH 通知”的痛点。它不是通用推送方案；其他平台的 MeoW 版本未经验证，也不在适配目标内。
 
-DeepSeek Harness（DSH）插件：面向鸿蒙手机上的 MeoW 应用，把 **授权请求、待确认提问、任务完成、目标完成与模型主动通知** 推送到手机，默认支持手机作答/授权（可在设置中关闭），把通知历史、工作区排除与前台静默放在一个设置页里。
+DeepSeek Harness（DSH）插件：面向鸿蒙手机上的 MeoW 应用，把 **授权请求、待确认提问、任务完成、目标完成与模型主动通知** 推送到手机，默认支持手机作答/授权（可在设置中关闭），把通知历史、工作区排除与前台静默放在插件页的设置面板里。
 
-![MeoW 通知设置页（深色主题，示例数据）](docs/screenshots/01-settings-dark.png)
+![MeoW 通知设置面板（深色主题，示例数据）](docs/screenshots/01-settings-dark.png)
 
 > 截图均为示例数据，展示真实插件界面与 DSH 深/浅色主题；不代表任何真实账号、密钥或历史记录。
 
@@ -13,8 +13,8 @@ DeepSeek Harness（DSH）插件：面向鸿蒙手机上的 MeoW 应用，把 **�
 - **自动提醒**：工具授权、待确认提问（含计划审批等）到达时经 MeoW 推送到手机；等待 `debounceMs`（默认 8 秒）期间电脑端已处理或请求取消则不发送。
 - **手机作答/授权（默认开启）**：`remoteDecisions` 默认 `true`，且“操作授权”“待确认提问”回复规则默认开启，可在手机上允许一次、拒绝或回答提问。关闭“允许手机直接作答/授权”或对应回复规则后只提醒、不轮询、不接受手机回复；开启时，能访问该 MeoW 设备或通道的人都可以替你作答。
 - **任务与模型通知**：完成/目标完成通知默认只推送；`meow_notify` 模型工具可主动发通知，同样受回复规则、限频与去重约束（见下文“模型通知（`meow_notify`）”）。
-- **通知标题前缀**：发送时在通知标题前加可配置前缀，默认 `【DSH】`；例如 `MeoW 通知测试` 显示为 `【DSH】 MeoW 通知测试`（前缀与标题之间恰好一个 ASCII 空格）。可在 **设置 → MeoW 通知** 自定义或留空；空前缀输出原始标题且不会留下开头空格。审批/提问提醒、完成/目标完成、`meow_notify`、`/meow test` 与设置页“发送测试通知”均生效（含模型通知与测试通知）；通知历史保存实际发送的带前缀标题。
-- **通知历史**：在 **设置 → MeoW 通知 → 通知历史** 查看成功发送的记录、回复状态与详情，可筛选、搜索、分页。
+- **通知标题前缀**：发送时在通知标题前加可配置前缀，默认 `【DSH】`；例如 `MeoW 通知测试` 显示为 `【DSH】 MeoW 通知测试`（前缀与标题之间恰好一个 ASCII 空格）。可在 **插件 → MeoW 通知 → 设置** 自定义或留空；空前缀输出原始标题且不会留下开头空格。审批/提问提醒、完成/目标完成、`meow_notify`、`/meow test` 与设置面板“发送测试通知”均生效（含模型通知与测试通知）；通知历史保存实际发送的带前缀标题。
+- **通知历史**：在 **插件 → MeoW 通知 → 设置 → 通知历史** 查看成功发送的记录、回复状态与详情，可筛选、搜索、分页。
 - **排除工作区**：按 DSH 工作区树多选，勾选父工作区会排除整个子树（包括之后新注册的子工作区）。
 - **前台静默**：默认开启；任意 DSH 客户端可见且聚焦时，普通对话的模型通知与系统通知不发送、不写历史、不消耗额度。由 DSH Schedule 到期提醒启动的 `meow_notify` 与显式测试不受此限制。
 - **只通知主 Agent**：子 Agent 的审批/提问、运行/完成、目标完成与工具调用全部忽略。
@@ -24,15 +24,15 @@ DeepSeek Harness（DSH）插件：面向鸿蒙手机上的 MeoW 应用，把 **�
 
 ## 截图
 
-| 设置：深色 | 设置：浅色 |
+| 设置面板：深色 | 设置面板：浅色 |
 |---|---|
-| ![设置页深色主题（示例数据）](docs/screenshots/01-settings-dark.png) | ![设置页浅色主题（示例数据）](docs/screenshots/02-settings-light.png) |
+| ![设置面板深色主题（示例数据）](docs/screenshots/01-settings-dark.png) | ![设置面板浅色主题（示例数据）](docs/screenshots/02-settings-light.png) |
 | **排除工作区** | **通知历史** |
 | ![工作区树多选（示例数据）](docs/screenshots/03-workspace-tree-dark.png) | ![通知历史（示例数据）](docs/screenshots/04-history-dark.png) |
 
 ## 安装
 
-要求 DSH `>=0.3.0-rc.5 <0.4.0-0`、Node `>=22`，并需要**鸿蒙手机上的 MeoW 应用**；没有运行时 npm 依赖，也不需要构建。
+要求 DSH `>=0.3.0-rc.5 <0.5.0-0`、Node `>=22`，并需要**鸿蒙手机上的 MeoW 应用**；没有运行时 npm 依赖，也不需要构建。
 
 ```sh
 # 从 npm 安装到 profile（示例 profile 为 desktop）
@@ -42,7 +42,7 @@ dsh plugin --profile desktop add dsh-meow-notify
 dsh plugin --profile desktop add /path/to/dsh-meow-notify
 ```
 
-> **发布状态**：`1.0.1` 已发布到 npm（2026-12-25），可直接使用上方 npm 命令安装。
+> **发布状态**：`1.0.3` 已发布到 npm（2026-12-29），可直接使用上方 npm 命令安装。
 
 ### Plugins → Discover 索引源
 
@@ -53,7 +53,7 @@ dsh plugin --profile desktop add /path/to/dsh-meow-notify
 
 ## 最少配置步骤
 
-1. 安装并启用插件，打开 **设置 → MeoW 通知**（默认是“通知设置”标签）。
+1. 安装并启用插件，打开 **插件 → MeoW 通知 → 设置**（默认是“通知设置”标签）。
 2. 填写 **MeoW 昵称**（需与 MeoW 中完全一致）与 **API Key**（MeoW Agent API Key，`mw_` 开头；只写不回显），点击 **保存**。
 3. 点击 **发送测试通知**，确认手机收到（默认标题为 `【DSH】 MeoW 通知测试`）。
 4. 核对 **允许手机直接作答/授权**（默认开启，只提醒时可关闭）与“手机回复规则”，或到“通知历史”标签页查看成功发送的记录、在“排除工作区”卡片中选择不通知的工作区。
@@ -94,7 +94,7 @@ dsh plugin --profile desktop add /path/to/dsh-meow-notify
 }
 ```
 
-**要接收手机回复，必须先开启“模型通知（`meow_notify`）”：设置 → MeoW 通知 → 手机回复规则 → 打开“模型通知（meow_notify）”并保存。** 该类默认关闭，所以即使模型传入 `expectReply: true`，默认也只发送普通推送、返回 `replyEnabled: false`、不轮询；开启后，手机上的选项或文字回复会作为用户消息回到原会话。
+**要接收手机回复，必须先开启“模型通知（`meow_notify`）”：插件 → MeoW 通知 → 设置 → 手机回复规则 → 打开“模型通知（meow_notify）”并保存。** 该类默认关闭，所以即使模型传入 `expectReply: true`，默认也只发送普通推送、返回 `replyEnabled: false`、不轮询；开启后，手机上的选项或文字回复会作为用户消息回到原会话。
 
 **返回值**：成功发送时返回 `{sent:true, replyEnabled, ...}`；失败/跳过时通常只有 `{sent:false, reason?, ...}`（不一定含 `replyEnabled`）。
 
@@ -103,9 +103,9 @@ dsh plugin --profile desktop add /path/to/dsh-meow-notify
 - `sent: false` 时 `reason` 可能是 `foreground`（前台静默跳过）、`excluded_workspace`（工作区被排除）、`rate_limited` / `duplicate`（限频或重复）、`disabled`、`muted`、`not_configured`、`invalid_arguments`、`subagent_unsupported` 等。
 - `retryAfterSec`：被限频时建议等待的秒数；`status`：MeoW HTTP 状态（如有）。
 
-**前台静默**默认开启：普通对话中，只要任意 DSH 客户端页面可见且聚焦，`meow_notify` 就会被跳过（`sent:false, reason:'foreground'`），不写通知历史，离开前台后也不补发。要验证或使用，可在设置页点击 **发送测试通知**，或在会话中使用 `/meow test`（显式测试仍会发送），也可以在设置里暂时关闭 **DSH 在前台时不推送普通对话和系统通知**。由 **DSH Schedule 到期提醒** 启动的自动化回合中的 `meow_notify` 即使聚焦也会发送（豁免），但仍受 `enabled`、静音、限频/去重、全局发送队列、工作区排除与回复规则约束。
+**前台静默**默认开启：普通对话中，只要任意 DSH 客户端页面可见且聚焦，`meow_notify` 就会被跳过（`sent:false, reason:'foreground'`），不写通知历史，离开前台后也不补发。要验证或使用，可在设置面板点击 **发送测试通知**，或在会话中使用 `/meow test`（显式测试仍会发送），也可以在设置里暂时关闭 **DSH 在前台时不推送普通对话和系统通知**。由 **DSH Schedule 到期提醒** 启动的自动化回合中的 `meow_notify` 即使聚焦也会发送（豁免），但仍受 `enabled`、静音、限频/去重、全局发送队列、工作区排除与回复规则约束。
 
-**限频与去重**：同一会话约 90 秒最多一次、每小时最多 8 条；相同标题+正文 10 分钟内不重复。请不要用它刷进度。成功发送的模型通知会进入 **设置 → MeoW 通知 → 通知历史** 的“模型通知”类型。
+**限频与去重**：同一会话约 90 秒最多一次、每小时最多 8 条；相同标题+正文 10 分钟内不重复。请不要用它刷进度。成功发送的模型通知会进入 **插件 → MeoW 通知 → 设置 → 通知历史** 的“模型通知”类型。
 
 更完整的参数、返回值、判定与边界见[详细说明（中文）](docs/DETAIL.zh.md) · [English](docs/DETAIL.md)。
 

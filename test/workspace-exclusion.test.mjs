@@ -60,6 +60,47 @@ test('createWorkspaceExcluder resolves the live host registry and tolerates miss
   assert.equal(throwing({ sessionId: 's1', excludedWorkspaces: ['ws1'] }), false)
 })
 
+test('createWorkspaceExcluder reads the main directory from the 0.4 workspace environment', () => {
+  class FakeWorkspace {
+    constructor(id, sessionIds, defaultEnvironmentId) {
+      this._id = id
+      this._sessionIds = sessionIds
+      this._defaultEnvironmentId = defaultEnvironmentId
+    }
+    get id() { return this._id }
+    get sessionIds() { return this._sessionIds }
+    get defaultEnvironmentId() { return this._defaultEnvironmentId }
+  }
+  const directories = {
+    envRoot: '/Users/me/project',
+    envChild: '/Users/me/project/web',
+    envOther: '/Users/me/other',
+  }
+  let listCalls = 0
+  const ctx = {
+    get(name) {
+      if (name !== 'workspaceRegistry') return undefined
+      return {
+        list() {
+          listCalls++
+          return [
+            new FakeWorkspace('root', [], 'envRoot'),
+            new FakeWorkspace('child', ['s-child'], 'envChild'),
+            new FakeWorkspace('other', [], 'envOther'),
+          ]
+        },
+        environments: { mainDirectory: (id) => directories[id] },
+      }
+    },
+  }
+  const isExcluded = createWorkspaceExcluder({ ctx })
+  assert.equal(isExcluded({ sessionId: 's-child', excludedWorkspaces: ['root'] }), true, 'a child environment still inherits its parent exclusion')
+  assert.equal(isExcluded({ sessionId: 's-unknown', workspacePath: '/Users/me/project/web', excludedWorkspaces: ['root'] }), true, 'cwd fallback uses the environment main directory')
+  assert.equal(isExcluded({ sessionId: 's-unknown', workspacePath: '/Users/me/other', excludedWorkspaces: ['other'] }), true, 'direct exclusion matches the environment main directory')
+  assert.equal(isExcluded({ sessionId: 's-unknown', workspacePath: '/Users/me/other', excludedWorkspaces: ['root'] }), false)
+  assert.ok(listCalls >= 4)
+})
+
 test('excluding a parent workspace covers its nearest-path descendants without catching sibling paths', () => {
   const workspaces = [
     { id: 'root', path: '/Users/me/project/', sessionIds: ['s-root'] },

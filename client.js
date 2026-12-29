@@ -1,10 +1,10 @@
 /**
  * dsh-meow-notify — Client half.
  *
- * A settings page under Settings → MeoW notifications. It only talks to the
- * Host plugin's owner-authenticated routes; it never reads or writes the DSH
- * credentials service directly. Only React from the browser module table and
- * `--dsw-alias-*` theme tokens are used.
+ * The MeoW settings panel on the Plugins page (Plugins → MeoW 通知 → 设置).
+ * It only talks to the Host plugin's owner-authenticated routes; it never reads
+ * or writes the DSH credentials service directly. Only React from the browser
+ * module table and `--dsw-alias-*` theme tokens are used.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-meow-notify',
@@ -321,8 +321,6 @@ window.__ModuleLoader__.load({
 
     const DICTS =     {
       "zh": {
-        "nav": "MeoW 通知",
-        "title": "MeoW 通知",
         "loading": "加载中…",
         "loadError": "读取设置失败：",
         "retry": "重试",
@@ -401,7 +399,7 @@ window.__ModuleLoader__.load({
         "history.kind.goal": "目标完成",
         "history.kind.tool": "模型通知",
         "history.kind.test-command": "会话测试",
-        "history.kind.test-page": "设置页测试",
+        "history.kind.test-page": "插件页测试",
         "history.kind.unknown": "其他",
         "history.col.time": "时间",
         "history.col.type": "类型",
@@ -447,13 +445,10 @@ window.__ModuleLoader__.load({
         "history.field.replies": "回复内容",
         "history.repliesEmpty": "暂无回复",
         "history.selectionPrefix": "选择：",
-        "subtitle": "在手机上接收 DSH 通知，并可选让手机回复或作答。",
         "replyPolicy.note": "关闭后仅推送，不接收回复。",
         "history.reset": "重置"
       },
       "en": {
-        "nav": "MeoW notifications",
-        "title": "MeoW notifications",
         "loading": "Loading…",
         "loadError": "Could not load settings: ",
         "retry": "Retry",
@@ -532,7 +527,7 @@ window.__ModuleLoader__.load({
         "history.kind.goal": "Goal completed",
         "history.kind.tool": "Model notification",
         "history.kind.test-command": "Conversation test",
-        "history.kind.test-page": "Settings test",
+        "history.kind.test-page": "Plugin page test",
         "history.kind.unknown": "Other",
         "history.col.time": "Time",
         "history.col.type": "Type",
@@ -578,7 +573,6 @@ window.__ModuleLoader__.load({
         "history.field.replies": "Replies",
         "history.repliesEmpty": "No replies",
         "history.selectionPrefix": "Selected: ",
-        "subtitle": "Get DSH notifications on your phone, with optional phone replies and answers.",
         "replyPolicy.note": "When off, push only; replies are not accepted.",
         "history.reset": "Reset"
       }
@@ -619,7 +613,6 @@ window.__ModuleLoader__.load({
       ".dsh-meow-settings{box-sizing:border-box;display:flex;flex-direction:column;gap:20px;max-width:720px;min-width:0;padding:8px 0 4px;color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:1.5}",
       ".dsh-meow-header{display:flex;flex-direction:column;gap:4px;flex-shrink:0}",
       ".dsh-meow-title{margin:0;font-size:18px;line-height:28px;font-weight:500}",
-      ".dsh-meow-subtitle{margin:0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary,inherit)}",
       ".dsh-meow-muted{margin:0;color:var(--dsw-alias-label-tertiary,inherit);font-size:12px;line-height:1.5}",
       ".dsh-meow-group{display:flex;flex-direction:column;gap:8px;min-width:0}",
       ".dsh-meow-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}",
@@ -1447,16 +1440,9 @@ window.__ModuleLoader__.load({
         {
           className: 'dsh-meow-settings',
           ref: historyRootRef,
-          'aria-labelledby': 'dsh-meow-title',
           'data-active-tab': tab,
         },
         h('style', null, CSS),
-        h(
-          'div',
-          { className: 'dsh-meow-header' },
-          h('h2', { id: 'dsh-meow-title', className: 'dsh-meow-title' }, t('title')),
-          h('p', { className: 'dsh-meow-subtitle' }, t('subtitle')),
-        ),
         h(
           'div',
           { className: 'dsh-meow-tabs', role: 'tablist', 'aria-label': t('tab.listLabel') },
@@ -2084,12 +2070,10 @@ window.__ModuleLoader__.load({
             localeId: readActiveLocale() || (props && props.localeId) || '',
           }))
         }
-        ctx.slots.inject('settings.section', function () {
+        ctx.slots.inject('plugins.bundle.config', function () {
           return ctx.slots.register({
-            name: 'settings.section',
-            id: 'meow-notify',
-            order: 60,
-            label: function () { return t('nav') },
+            name: 'plugins.bundle.config',
+            key: 'dsh-meow-notify',
             locale: NS,
           }, MeowSettingsSection)
         })

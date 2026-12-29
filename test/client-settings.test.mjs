@@ -87,9 +87,10 @@ test('client dictionaries are symmetric, removed long hints are gone, and new sh
     assert.equal(key in dicts.zh, false, `zh removed ${key}`)
     assert.equal(key in dicts.en, false, `en removed ${key}`)
   }
-  assert.equal(dicts.zh.title, 'MeoW 通知')
-  assert.ok(dicts.zh.subtitle.length < 40)
-  assert.ok(dicts.en.subtitle.length < 90)
+  for (const removedKey of ['nav', 'title', 'subtitle']) {
+    assert.equal(removedKey in dicts.zh, false, `zh removed ${removedKey}`)
+    assert.equal(removedKey in dicts.en, false, `en removed ${removedKey}`)
+  }
   assert.equal(dicts.zh['group.notifications'], '通知')
   assert.equal(dicts.zh['group.remote'], '手机作答与回复')
   assert.equal(dicts.zh['group.replyPolicy'], '手机回复规则')
@@ -191,7 +192,7 @@ test('settings page uses DSH-native group, card, control, and checkbox geometry 
   assert.match(source, /\.dsh-meow-settings\{[^}]*gap:20px;[^}]*padding:8px 0 4px/)
   assert.match(source, /\.dsh-meow-header\{[^}]*gap:4px/)
   assert.match(source, /\.dsh-meow-title\{[^}]*font-size:18px;line-height:28px;font-weight:500/)
-  assert.match(source, /\.dsh-meow-subtitle\{[^}]*font-size:13px;line-height:1\.5;[^}]*color:var\(--dsw-alias-label-secondary/)
+  assert.equal(source.includes('.dsh-meow-subtitle'), false, 'the plugin page owns the title and subtitle')
   assert.match(source, /\.dsh-meow-group\{display:flex;flex-direction:column;gap:8px/)
   assert.match(source, /\.dsh-meow-group-title\{[^}]*font-size:13px;line-height:22px;font-weight:500/)
   assert.match(source, /\.dsh-meow-card\{[^}]*padding:0 16px;border:0\.5px solid var\(--dsw-alias-settings-card-stroke,var\(--dsw-alias-border-l4[^}]*border-radius:var\(--dsw-radius-xl,20px\);background:var\(--dsw-alias-settings-card-fill/)
@@ -311,7 +312,7 @@ test('the settings page shows compact reply-policy switches, disables approval/q
   const hookState = [view, false, '', true, false, { ...view.replyPolicy }, 'Nick', '', null, null, false, true]
   const seeded = makeSeededReact(hookState)
   const { registrations, plugin } = registerClient(loaded, seeded.React)
-  const settingsSlot = registrations.find(entry => entry.options.id === 'meow-notify')
+  const settingsSlot = registrations.find(entry => entry.options.name === 'plugins.bundle.config' && entry.options.key === 'dsh-meow-notify')
   assert.ok(settingsSlot)
   const component = settingsSlot.component
   const render = () => seeded.render(component)
@@ -328,7 +329,7 @@ test('the settings page shows compact reply-policy switches, disables approval/q
   assert.equal(findTreeNode(tree, node => node.props && node.props.id === 'dsh-meow-exclude-label').type, 'h3')
   assert.ok(findTreeNode(tree, node => node.props && node.props.className === 'dsh-meow-policy-section'))
   assert.equal(findAllTreeNodes(tree, node => node.props && node.props.className === 'dsh-meow-card-title').length, 0)
-  assert.ok(text.includes('subtitle'))
+  assert.equal(findAllTreeNodes(tree, node => node.props && node.props.className === 'dsh-meow-header').length, 0, 'the plugin page owns the title')
   for (const old of ['enabled.hint', 'nickname.hint', 'apiKey.hint', 'test.hint', 'footer', 'source.prefix', 'remote.hint', 'replyPolicy.hint', 'replyPolicy.approval.hint']) {
     assert.equal(text.includes(old), false, old)
   }
@@ -451,7 +452,7 @@ test('Meow settings merges notification history as a tab and saves workspace exc
   ]
   const seeded = makeSeededReact(hookState)
   const { registrations, plugin } = registerClient(loaded, seeded.React)
-  const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+  const slot = registrations.find(entry => entry.options.name === 'plugins.bundle.config' && entry.options.key === 'dsh-meow-notify')
   assert.ok(slot)
   const component = slot.component
   const useWorkspaces = (selector) => selector(workspaces)
@@ -601,7 +602,7 @@ test('Meow settings renders excluded workspaces as a path-derived tree with inhe
   ]
   const seeded = makeSeededReact(hookState)
   const { registrations } = registerClient(loaded, seeded.React)
-  const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+  const slot = registrations.find(entry => entry.options.name === 'plugins.bundle.config' && entry.options.key === 'dsh-meow-notify')
   assert.ok(slot)
   const workspaces = {
     items: [
@@ -696,7 +697,7 @@ test('settings page renders a bounded, accessible title prefix field inside the 
   ]
   const seeded = makeSeededReact(hookState)
   const { registrations } = registerClient(loaded, seeded.React)
-  const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+  const slot = registrations.find(entry => entry.options.name === 'plugins.bundle.config' && entry.options.key === 'dsh-meow-notify')
   assert.ok(slot)
   const tree = seeded.render(slot.component)
   const card = findTreeNode(tree, node => node.props && node.props.className === 'dsh-meow-card')
@@ -770,7 +771,7 @@ test('saving a custom or empty titlePrefix sends the patch and applies the respo
   ]
   const seeded = makeSeededReact(hookState)
   const { registrations } = registerClient(loaded, seeded.React)
-  const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+  const slot = registrations.find(entry => entry.options.name === 'plugins.bundle.config' && entry.options.key === 'dsh-meow-notify')
   assert.ok(slot)
   const render = () => seeded.render(slot.component)
   const saveButton = (tree) => findTreeNode(tree, node => node.type === 'button' && node.props.className === 'dsh-meow-button dsh-meow-button-primary')
@@ -835,7 +836,7 @@ test('applyView loads titlePrefix from config and falls back to the default only
     ]
     const seeded = makeSeededReact(hookState)
     const { registrations } = registerClient(loaded, seeded.React)
-    const slot = registrations.find(entry => entry.options.id === 'meow-notify')
+    const slot = registrations.find(entry => entry.options.name === 'plugins.bundle.config' && entry.options.key === 'dsh-meow-notify')
     assert.ok(slot)
     seeded.render(slot.component)
     seeded.effects[0]()

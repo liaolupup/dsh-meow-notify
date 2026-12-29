@@ -31,7 +31,7 @@ test('package is a self-contained public DSH bundle with release metadata and no
   assert.equal(pkg.homepage, 'https://github.com/liaolupup/dsh-meow-notify#readme')
   assert.equal(pkg.bugs && pkg.bugs.url, 'https://github.com/liaolupup/dsh-meow-notify/issues')
   assert.equal(pkg.publishConfig && pkg.publishConfig.access, 'public')
-  assert.equal(pkg.engines && pkg.engines.dsh, '>=0.3.0-rc.5 <0.4.0-0')
+  assert.equal(pkg.engines && pkg.engines.dsh, '>=0.3.0-rc.5 <0.5.0-0')
   assert.equal(pkg.engines && pkg.engines.node, '>=22')
 
   for (const keyword of ['deepseek-harness', 'dsh', 'dsh-plugin', 'notification', '通知', 'harmonyos', 'harmonyos-phone', 'hmos', '鸿蒙', '鸿蒙手机', '鸿蒙通知']) {
@@ -72,8 +72,8 @@ test('package is a self-contained public DSH bundle with release metadata and no
   assert.equal(pkg.dsh.client.immediately, true)
   assert.deepEqual(pkg.dsh.client.inject, [
     '@deepseek-ai/dsh-client-locale',
-    '@deepseek-ai/dsh-client-ui-settings',
-    '@deepseek-ai/dsh-client-ui-settings-general',
+    '@deepseek-ai/dsh-client-ui-plugin-manager',
+    '@deepseek-ai/dsh-client-ui-workspace',
   ])
 
   const license = read('LICENSE')
@@ -150,8 +150,8 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     assert.equal(detail.includes('不阻塞当前回合'), false, `${name} detail must not claim a non-blocking send`)
     assert.equal(detail.includes('does not block the current turn'), false, `${name} detail must not claim a non-blocking send`)
   }
-  assert.ok(zhDetail.includes('Host 通知服务与 Web 设置页'))
-  assert.ok(enDetail.includes('Host notification service and a Web settings client'))
+  assert.ok(zhDetail.includes('Host 通知服务与 Web 设置面板'))
+  assert.ok(enDetail.includes('Host notification service and a Web plugin settings client'))
   assert.ok(zhDetail.includes('最终标题清理后'), 'Chinese detail must state the accurate prefix combination point')
   assert.ok(enDetail.includes('after the final title cleanup'), 'English detail must state the accurate prefix combination point')
   assert.equal(zhDetail.includes('最多 32 个字符'), false)
@@ -172,13 +172,13 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
 
   const readme = read('README.md')
   assert.ok(readme.includes('# MeoW 通知'))
-  assert.ok(readme.includes('设置 → MeoW 通知'))
+  assert.ok(readme.includes('插件 → MeoW 通知 → 设置'))
   assert.ok(readme.includes('dsh plugin --profile desktop add dsh-meow-notify'))
   assert.ok(readme.includes('dsh plugin --profile desktop add /path/to/dsh-meow-notify'))
   assert.ok(readme.includes('https://dshopen.org/index.json'))
   assert.ok(readme.includes('https://github.com/liaolupup/dsh-meow-notify'))
   assert.ok(readme.includes('Plugins → Discover'))
-  assert.ok(readme.includes('1.0.1` 已发布到 npm'))
+  assert.ok(readme.includes('1.0.3` 已发布到 npm'))
   assert.ok(readme.includes('收录申请 #1296'))
   assert.ok(readme.includes('可直接作为 Git 索引源添加'))
   assert.ok(readme.includes('示例数据'))
@@ -238,7 +238,7 @@ test('host entry, locale metadata, detail documents, icon, README, and release d
     assert.ok(releasing.includes(needle), `RELEASING.md must include ${needle}`)
   }
   assert.ok(releasing.includes('尚未收录'), 'RELEASING must not claim the community market has already listed the plugin')
-  assert.ok(releasing.includes('`1.0.1`'), 'RELEASING current status must name the new version')
+  assert.ok(releasing.includes('`1.0.3`'), 'RELEASING current status must name the new version')
   assert.ok(releasing.includes('`1.0.0`'), 'RELEASING keeps the previously published version fact')
 })
 

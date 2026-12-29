@@ -201,7 +201,7 @@ async function loadPlugin() {
 test('manifest, locales, icon, cordis patch, and client syntax satisfy the bundle contract', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'dsh-meow-notify')
-  assert.equal(pkg.version, '1.0.1')
+  assert.equal(pkg.version, '1.0.3')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.exports['.'], './index.js')
   assert.equal(pkg.exports['./client'], './client.js')
@@ -216,8 +216,8 @@ test('manifest, locales, icon, cordis patch, and client syntax satisfy the bundl
   assert.equal(pkg.dsh.client.immediately, true)
   assert.deepEqual(pkg.dsh.client.inject, [
     '@deepseek-ai/dsh-client-locale',
-    '@deepseek-ai/dsh-client-ui-settings',
-    '@deepseek-ai/dsh-client-ui-settings-general',
+    '@deepseek-ai/dsh-client-ui-plugin-manager',
+    '@deepseek-ai/dsh-client-ui-workspace',
   ])
   assert.equal(pkg.dependencies, undefined)
   for (const name of ['zh', 'en']) {
@@ -255,7 +255,7 @@ test('manifest, locales, icon, cordis patch, and client syntax satisfy the bundl
   assert.equal(check.status, 0, check.stderr)
 })
 
-test('client.js registers a localized settings.section named meow-notify with the expected slot contract', () => {
+test('client.js registers a localized plugins.bundle.config panel keyed by the bundle package name', () => {
   const source = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
   let loaded
   const window = { __ModuleLoader__: { load(definition) { loaded = definition } } }
@@ -313,16 +313,17 @@ test('client.js registers a localized settings.section named meow-notify with th
   assert.equal(typeof localeRegistrations[0].dictionaries.zh, 'object')
   assert.equal(typeof localeRegistrations[0].dictionaries.en, 'object')
   assert.deepEqual(Object.keys(localeRegistrations[0].dictionaries.zh).sort(), Object.keys(localeRegistrations[0].dictionaries.en).sort())
-  assert.deepEqual(slotInjects, ['settings.section'])
+  assert.deepEqual(slotInjects, ['plugins.bundle.config'])
   assert.equal(slotRegistrations.length, 1, 'settings and history share one MeoW settings page')
-  const settingsSlot = slotRegistrations.find(entry => entry.options.id === 'meow-notify')
+  const settingsSlot = slotRegistrations.find(entry => entry.options.name === 'plugins.bundle.config')
   assert.ok(settingsSlot)
-  assert.equal(settingsSlot.options.name, 'settings.section')
-  assert.equal(settingsSlot.options.order, 60)
+  assert.equal(settingsSlot.options.key, 'dsh-meow-notify')
   assert.equal(settingsSlot.options.locale, 'dsh-meow-notify')
-  assert.equal(typeof settingsSlot.options.label, 'function')
-  assert.ok(settingsSlot.options.label().length > 0)
+  assert.equal(settingsSlot.options.id, undefined)
+  assert.equal(settingsSlot.options.order, undefined)
+  assert.equal(settingsSlot.options.label, undefined)
   assert.equal(typeof settingsSlot.component, 'function')
+  assert.equal(slotRegistrations.some(entry => entry.options.name === 'settings.section'), false, 'the Settings page no longer lists MeoW')
   assert.equal(slotRegistrations.find(entry => entry.options.id === 'meow-notify-history'), undefined)
   assert.equal(typeof plugin.__test.MeowSettings, 'function')
   assert.equal(typeof plugin.__test.MeowHistory, 'function')
@@ -720,7 +721,7 @@ test('/meow status, mute, unmute, invalid input, and test command messages never
     fake.credentials.records.set(API_KEY_KEY, { kind: 'api-key', key: KEY })
     const configured = record(await run(' status'))
     assert.ok(configured.text.includes('已配置'))
-    assert.ok(configured.text.includes('设置页面'))
+    assert.ok(configured.text.includes('插件页设置'))
     assert.equal(configured.text.includes(KEY), false)
 
     const bad = record(await run(' mute abc'))
